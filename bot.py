@@ -12,7 +12,7 @@ TOKEN = os.environ.get("MAX_BOT_TOKEN", "")
 if not TOKEN:
     raise RuntimeError("Не задана переменная окружения MAX_BOT_TOKEN")
 # Твой ID в MAX для получения заявок
-ADMIN_ID = int(os.environ.get("ADMIN_ID", "108773989"))
+ADMIN_ID = int(os.environ.get("ADMIN_ID", "119524143"))
 
 LOGO = Path(__file__).with_name("logo.jpg")
 
