@@ -12,7 +12,7 @@ TOKEN = os.environ.get("MAX_BOT_TOKEN", "")
 if not TOKEN:
     raise RuntimeError("Не задана переменная окружения MAX_BOT_TOKEN")
 # Твой ID в MAX для получения заявок
-ADMIN_ID = int(os.environ.get("ADMIN_ID", "119524143"))
+ADMIN_ID = int(os.environ.get("ADMIN_ID", "108773989"))
 
 LOGO = Path(__file__).with_name("logo.jpg")
 
@@ -25,8 +25,7 @@ GREETING = (
     "1. Как вас зовут?\n"
     "2. Какой у вас вопрос или ситуация? (кратко опишите)\n"
     "3. На какой номер телефона или мессенджер отправить ответ?\n\n"
-    "Мы передадим ваш запрос специалисту. Никакого спама — только ответ по существу.\n\n"
-    "Чтобы начать — напишите любое сообщение 🤝"
+    "Мы передадим ваш запрос специалисту. Никакого спама — только ответ по существу."
 )
 
 logging.basicConfig(level=logging.INFO)
@@ -118,10 +117,8 @@ async def handle_messages(event: MessageCreated, context: MemoryContext):
         )
         await bot.send_message(user_id=ADMIN_ID, text=admin_text)
 
-        # Сбрасываем состояние и снова показываем приветствие, чтобы можно было начать заново
+        # Сбрасываем состояние: следующее сообщение или /start начнут анкету заново
         await context.clear()
-        await context.set_state(Form.waiting_name)
-        await send_greeting(event.message.recipient.chat_id)
 
 
 async def main():
