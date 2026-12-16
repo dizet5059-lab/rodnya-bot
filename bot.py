@@ -4,7 +4,9 @@ import os
 from pathlib import Path
 
 from maxapi import Bot, Dispatcher
-from maxapi.types import BotStarted, InputMedia, MessageCreated
+from maxapi.types import BotStarted, InputMedia, MessageCallback, MessageCreated
+from maxapi.types.attachments.buttons import CallbackButton
+from maxapi.utils.inline_keyboard import InlineKeyboardBuilder
 from maxapi.context import MemoryContext, StatesGroup, State
 
 # Токен бота берётся из переменной окружения MAX_BOT_TOKEN
@@ -105,8 +107,13 @@ async def handle_messages(event: MessageCreated, context: MemoryContext):
         question = data.get("question", "Не указан")
         phone = text
 
-        # Отвечаем пользователю
-        await event.message.answer("Спасибо за обращение!")
+        # Отвечаем пользователю с кнопкой «Начать заново»
+        restart_kb = InlineKeyboardBuilder()
+        restart_kb.add(CallbackButton(text="Начать заново", payload="restart"))
+        await event.message.answer(
+            "Спасибо за обращение!\nМы ответим вам в ближайшее время.",
+            attachments=[restart_kb.as_markup()],
+        )
 
         # Формируем и отправляем заявку тебе в MAX
         admin_text = (
@@ -117,8 +124,20 @@ async def handle_messages(event: MessageCreated, context: MemoryContext):
         )
         await bot.send_message(user_id=ADMIN_ID, text=admin_text)
 
-        # Сбрасываем состояние: следующее сообщение или /start начнут анкету заново
+        # Сбрасываем состояние: заново начать можно кнопкой «Начать заново» или новым сообщением
         await context.clear()
+
+
+# Кнопка «Начать заново» под сообщением «Спасибо за обращение!»
+@dp.message_callback()
+async def on_restart(event: MessageCallback, context: MemoryContext):
+    await event.ack()
+    if event.callback.payload != "restart":
+        return
+    await context.clear()
+    await context.set_state(Form.waiting_name)
+    chat_id, _ = event.get_ids()
+    await send_greeting(chat_id)
 
 
 async def main():
