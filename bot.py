@@ -37,23 +37,23 @@ dp = Dispatcher()
 
 # Шаги анкеты
 class Form(StatesGroup):
-    waiting_first = State()
     waiting_name = State()
     waiting_question = State()
     waiting_phone = State()
 
 
-# Приветствие: сначала картинка, затем текст
+# Приветствие: сначала картинка, затем текст, затем первый вопрос
 async def send_greeting(chat_id: int) -> None:
     if LOGO.exists():
         await bot.send_message(chat_id=chat_id, attachments=[InputMedia(str(LOGO))])
     await bot.send_message(chat_id=chat_id, text=GREETING)
+    await bot.send_message(chat_id=chat_id, text="Как вас зовут?")
 
 
 # 1. Пользователь впервые зашёл в бота и нажал «Начать»
 @dp.bot_started()
 async def on_start(event: BotStarted, context: MemoryContext):
-    await context.set_state(Form.waiting_first)
+    await context.set_state(Form.waiting_name)
     await send_greeting(event.chat_id)
 
 
@@ -66,17 +66,11 @@ async def handle_messages(event: MessageCreated, context: MemoryContext):
 
     # Если диалог ещё не начат или пользователь ввёл /start
     if current_state is None or text.strip().lower() == "/start":
-        await context.set_state(Form.waiting_first)
+        await context.set_state(Form.waiting_name)
         await send_greeting(event.message.recipient.chat_id)
         return
 
-    # 2. Первое любое сообщение -> начинаем анкету
-    if current_state == Form.waiting_first:
-        await context.set_state(Form.waiting_name)
-        await event.message.answer("Как вас зовут?")
-        return
-
-    # 3. Получаем имя -> спрашиваем вопрос
+    # 2. Получаем имя -> спрашиваем вопрос
     if current_state == Form.waiting_name:
         if len(text.strip()) < 2:
             await event.message.answer(
@@ -88,7 +82,7 @@ async def handle_messages(event: MessageCreated, context: MemoryContext):
         await event.message.answer("Какой у вас вопрос?")
         return
 
-    # 4. Получаем вопрос -> спрашиваем номер телефона
+    # 3. Получаем вопрос -> спрашиваем номер телефона
     if current_state == Form.waiting_question:
         if len(text.strip()) <= 3:
             await event.message.answer(
@@ -100,7 +94,7 @@ async def handle_messages(event: MessageCreated, context: MemoryContext):
         await event.message.answer("На какой номер отправить ответ?")
         return
 
-    # 5. Получаем номер -> благодарим пользователя и отправляем заявку тебе
+    # 4. Получаем номер -> благодарим пользователя и отправляем заявку тебе
     if current_state == Form.waiting_phone:
         if not 6 <= sum(ch.isdigit() for ch in text) <= 16:
             await event.message.answer(
