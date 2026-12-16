@@ -25,8 +25,7 @@ GREETING = (
     "1. Как вас зовут?\n"
     "2. Какой у вас вопрос или ситуация? (кратко опишите)\n"
     "3. На какой номер телефона или мессенджер отправить ответ?\n\n"
-    "Мы передадим ваш запрос специалисту. Никакого спама — только ответ по существу.\n\n"
-    "Чтобы начать — напишите любое сообщение 🤝"
+    "Мы передадим ваш запрос специалисту. Никакого спама — только ответ по существу.
 )
 
 logging.basicConfig(level=logging.INFO)
@@ -118,8 +117,10 @@ async def handle_messages(event: MessageCreated, context: MemoryContext):
         )
         await bot.send_message(user_id=ADMIN_ID, text=admin_text)
 
-        # Сбрасываем состояние, чтобы клиент мог оставить новую заявку позже
+        # Сбрасываем состояние и снова показываем приветствие, чтобы можно было начать заново
         await context.clear()
+        await context.set_state(Form.waiting_name)
+        await send_greeting(event.message.recipient.chat_id)
 
 
 async def main():
