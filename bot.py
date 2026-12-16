@@ -44,11 +44,12 @@ class Form(StatesGroup):
 
 
 # Приветствие: сначала картинка, затем текст, затем первый вопрос
-async def send_greeting(chat_id: int) -> None:
+async def send_greeting(chat_id: int | None = None, user_id: int | None = None) -> None:
+    target = {"chat_id": chat_id} if chat_id else {"user_id": user_id}
     if LOGO.exists():
-        await bot.send_message(chat_id=chat_id, attachments=[InputMedia(str(LOGO))])
-    await bot.send_message(chat_id=chat_id, text=GREETING)
-    await bot.send_message(chat_id=chat_id, text="Как вас зовут?")
+        await bot.send_message(**target, attachments=[InputMedia(str(LOGO))])
+    await bot.send_message(**target, text=GREETING)
+    await bot.send_message(**target, text="Как вас зовут?")
 
 
 # 1. Пользователь впервые зашёл в бота и нажал «Начать»
@@ -131,13 +132,17 @@ async def handle_messages(event: MessageCreated, context: MemoryContext):
 # Кнопка «Начать заново» под сообщением «Спасибо за обращение!»
 @dp.message_callback()
 async def on_restart(event: MessageCallback, context: MemoryContext):
-    await event.ack()
-    if event.callback.payload != "restart":
+    logging.info("callback payload=%r", event.callback.payload)
+    try:
+        await event.ack()
+    except Exception as e:
+        logging.error(f"Не удалось ответить на callback: {e}")
+    if event.callback.payload and event.callback.payload != "restart":
         return
     await context.clear()
     await context.set_state(Form.waiting_name)
-    chat_id, _ = event.get_ids()
-    await send_greeting(chat_id)
+    chat_id, user_id = event.get_ids()
+    await send_greeting(chat_id=chat_id, user_id=user_id)
 
 
 async def main():
